@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Generator — Vladyslav Taran</title>
+  <meta name="description" content="Text-to-QR generator with custom shapes, frames and center logo." />
+  <meta name="theme-color" content="#ece8df" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>try{var t=localStorage.getItem('vt-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="stylesheet" href="qr.css?v=20260627" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23ece8df'/><text x='8' y='74' font-size='62' font-family='monospace' font-weight='700' fill='%23151412'>qr</text><rect x='70' y='58' width='20' height='16' fill='%23c1440e'/></svg>" />
+</head>
+<body>
+  <header class="qr-top">
+    <a class="back" href="/">&larr; vladyslav.taran</a>
+    <div class="qr-top-actions">
+      <button class="theme-btn" data-theme-toggle aria-label="Switch color theme"><span class="tdot"></span><span class="tlabel">Dark</span></button>
+    </div>
+  </header>
+
+  <main class="qr-wrap">
+    <div class="qr-head">
+      <p class="kicker"><span class="sig">//</span> Utility</p>
+      <h1>QR Generator</h1>
+      <p class="sub">Text &rarr; QR. Customise the module shape, corners, frame and a center logo, then export PNG or SVG.</p>
+    </div>
+
+    <div class="qr-grid">
+      <!-- ============ CONTROLS ============ -->
+      <section class="panel controls">
+        <div class="field">
+          <label for="data"><span class="n">01</span> Content <em>text</em></label>
+          <textarea id="data" rows="3" placeholder="Type or paste any text, URL, note…">https://chrome.net.ua</textarea>
+          <p class="count"><span id="len">0</span> chars</p>
+        </div>
+
+        <div class="field">
+          <label><span class="n">02</span> Module shape</label>
+          <div class="seg" id="dotType" role="radiogroup">
+            <button data-val="square" class="active">Square</button>
+            <button data-val="rounded">Rounded</button>
+            <button data-val="dots">Dots</button>
+            <button data-val="classy">Classy</button>
+            <button data-val="classy-rounded">Classy+</button>
+            <button data-val="extra-rounded">Extra</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span class="n">03</span> Corner shape <em>eye frame</em></label>
+          <div class="seg" id="cornerType" role="radiogroup">
+            <button data-val="square" class="active">Square</button>
+            <button data-val="extra-rounded">Rounded</button>
+            <button data-val="dot">Dot</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span class="n">04</span> Center shape <em>eye ball</em></label>
+          <div class="seg" id="centerType" role="radiogroup">
+            <button data-val="square" class="active">Square</button>
+            <button data-val="dot">Dot</button>
+          </div>
+        </div>
+
+        <div class="field colors">
+          <label><span class="n">05</span> Colors</label>
+          <div class="color-row">
+            <label class="swatch"><input type="color" id="fg" value="#17150f" /><span>Foreground</span></label>
+            <label class="swatch"><input type="color" id="bg" value="#ece8df" /><span>Background</span></label>
+            <label class="chk"><input type="checkbox" id="transparent" /> Transparent bg</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span class="n">06</span> Center logo <em>optional</em></label>
+          <div class="logo-row">
+            <input type="file" id="logo" accept="image/*" hidden />
+            <button class="btn ghost" id="logoBtn">Upload image</button>
+            <button class="btn ghost" id="logoClear" hidden>Remove</button>
+            <span class="logo-name" id="logoName"></span>
+          </div>
+          <label class="slider" id="logoSizeWrap" hidden>Logo size
+            <input type="range" id="logoSize" min="0.2" max="0.5" step="0.02" value="0.4" />
+          </label>
+        </div>
+
+        <div class="field">
+          <label><span class="n">07</span> Frame</label>
+          <div class="seg" id="frameType" role="radiogroup">
+            <button data-val="none" class="active">None</button>
+            <button data-val="border">Border</button>
+            <button data-val="ribbon">Ribbon</button>
+            <button data-val="tag">Tag</button>
+          </div>
+          <div class="frame-extra" id="frameExtra" hidden>
+            <input type="text" id="frameLabel" maxlength="20" value="SCAN ME" placeholder="Label" />
+            <label class="swatch sm"><input type="color" id="frameColor" value="#c1440e" /><span>Frame</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span class="n">08</span> Export size <em id="sizeVal">512&nbsp;px</em></label>
+          <input type="range" id="size" min="256" max="1024" step="64" value="512" class="full" />
+        </div>
+      </section>
+
+      <!-- ============ PREVIEW ============ -->
+      <section class="panel preview">
+        <div class="stage" id="stage">
+          <div class="frame-box" id="frameBox">
+            <div class="qr-holder" id="qr"></div>
+            <div class="frame-label" id="frameLabelView" hidden>SCAN ME</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="dlPng">Download PNG</button>
+          <button class="btn" id="dlSvg">Download SVG</button>
+        </div>
+        <p class="hint" id="hint">Live preview &middot; updates as you type</p>
+      </section>
+    </div>
+
+    <p class="foot">Runs entirely in your browser — nothing is uploaded. <a href="/">Back to portfolio</a></p>
+  </main>
+
+  <script src="qr-code-styling.js"></script>
+  <script src="qr.js?v=20260627"></script>
+</body>
+</html>
