@@ -1,10 +1,21 @@
 # QR Code Generator
 
+[![CI/CD — build & deploy](https://github.com/vladislavtaran/qr-code-generator/actions/workflows/deploy.yml/badge.svg)](https://github.com/vladislavtaran/qr-code-generator/actions/workflows/deploy.yml)
+
 A fast, text‑to‑QR generator with full visual customisation — module & eye
 shapes, colours, a center logo, frames, and PNG/SVG export. **100 % client‑side:**
 everything runs in the browser, nothing is uploaded.
 
 **Live demo:** https://chrome.net.ua/qr/
+
+## CI/CD
+
+Every push to `main` runs a GitHub Actions pipeline that checks the code and
+**auto‑deploys** to the live server over SSH (scoped to `/qr/` only, no service
+restart). The deploy stamps a provenance file — verify the running build at
+[`/qr/version.json`](https://chrome.net.ua/qr/version.json), whose `short`
+commit matches the latest green run in
+[Actions](https://github.com/vladislavtaran/qr-code-generator/actions).
 
 ## Features
 

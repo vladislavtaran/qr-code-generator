@@ -1,0 +1,63 @@
+name: CI/CD — build & deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# never let two deploys overlap
+concurrency:
+  group: deploy-qr
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: CI — syntax & file checks
+        run: |
+          node --check qr.js
+          node --check qr-code-styling.js
+          for f in index.html qr.css qr.js qr-code-styling.js; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+          echo "checks passed"
+
+      - name: Build — provenance stamp (version.json)
+        run: |
+          cat > version.json <<EOF
+          {
+            "commit": "${GITHUB_SHA}",
+            "short": "${GITHUB_SHA:0:7}",
+            "ref": "${GITHUB_REF_NAME}",
+            "deployed": "$(date -u +%FT%TZ)",
+            "run": "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          }
+          EOF
+          cat version.json
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Deploy — rsync to /qr/ only (explicit files, no --delete)
+        run: |
+          rsync -vz --no-perms --no-owner --no-group \
+            index.html qr.css qr.js qr-code-styling.js version.json \
+            deploy@chrome.net.ua:/var/www/chrome.net.ua/html/qr/
+
+      - name: Verify — live health check + version match
+        run: |
+          code=$(curl -fsS -o /dev/null -w "%{http_code}" https://chrome.net.ua/qr/)
+          echo "GET /qr/ -> HTTP $code"
+          test "$code" = "200"
+          live=$(curl -fsS https://chrome.net.ua/qr/version.json)
+          echo "live version.json: $live"
+          echo "$live" | grep -q "${GITHUB_SHA:0:7}" || { echo "commit mismatch — deploy not live"; exit 1; }
+          echo "✓ deployed & verified from commit ${GITHUB_SHA:0:7}"
